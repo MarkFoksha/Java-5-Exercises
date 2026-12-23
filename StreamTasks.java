@@ -1,3 +1,4 @@
+import java.math.BigInteger;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.Iterator;
@@ -46,7 +47,14 @@ public class StreamTasks {
     }
 
     public static Stream<Long> linearCongruentialGenerator(long seed, long a, long c, long m) {
-        return Stream.iterate(seed, x -> Math.floorMod(a * x + c, m));
+        BigInteger bigA = BigInteger.valueOf(a);
+        BigInteger bigC = BigInteger.valueOf(c);
+        BigInteger bigM = BigInteger.valueOf(m);
+
+        return Stream.iterate(
+                seed,
+                x -> bigA.multiply(BigInteger.valueOf(x)).add(bigC).mod(bigM).longValue()
+        );
     }
 
     // Task 5: Lazily interleave elements from two streams until either runs out
@@ -56,15 +64,12 @@ public class StreamTasks {
 
         Iterator<T> zippedIterator = new Iterator<>() {
             private boolean takeFromFirst = true;
-            private T nextSecond = null;
-            private boolean hasBufferedSecond = false;
 
             @Override
             public boolean hasNext() {
-                if (hasBufferedSecond) {
-                    return true;
-                }
-                return firstIterator.hasNext() && secondIterator.hasNext();
+                return takeFromFirst
+                        ? firstIterator.hasNext() && secondIterator.hasNext()
+                        : secondIterator.hasNext();
             }
 
             @Override
@@ -72,19 +77,9 @@ public class StreamTasks {
                 if (!hasNext()) {
                     throw new NoSuchElementException();
                 }
-                if (takeFromFirst) {
-                    T firstElement = firstIterator.next();
-                    nextSecond = secondIterator.next();
-                    hasBufferedSecond = true;
-                    takeFromFirst = false;
-                    return firstElement;
-                } else {
-                    T secondElement = nextSecond;
-                    nextSecond = null;
-                    hasBufferedSecond = false;
-                    takeFromFirst = true;
-                    return secondElement;
-                }
+                T element = takeFromFirst ? firstIterator.next() : secondIterator.next();
+                takeFromFirst = !takeFromFirst;
+                return element;
             }
         };
 
